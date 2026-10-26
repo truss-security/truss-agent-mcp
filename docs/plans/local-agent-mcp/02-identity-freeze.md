@@ -1,6 +1,6 @@
 # Phase 1 — Identity freeze
 
-**Status:** In effect (planning docs only; no code, no live-doc rewrite)  
+**Status:** Freeze still in effect for investigation tools and for the live root docs. Delivery code has landed in later phases.  
 **Depends on:** [01-what-is-agent-mcp](./01-what-is-agent-mcp)
 
 Stop treating this repo as a second Server MCP. Do not rewrite the public story until the code is actually Agent MCP.
@@ -79,4 +79,4 @@ Details and sample JSON: [03-dual-server-host](./03-dual-server-host).
 - [x] This freeze
 - [x] Dual-server host doc
 - [x] Phase map ([04](./04-migration-phases))
-- [x] Live docs and code untouched
+- [x] Live root docs left on the hybrid story (still true). Delivery code has since landed; that was later phases, not this freeze.

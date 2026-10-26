@@ -1,6 +1,6 @@
 # Customer path — install and run Agent MCP
 
-**Status:** Target operator journey (no MCP host required)  
+**Status:** Earlier CLI journey. The customer default is Agent 2 plus `ghcr.io/truss-security/truss-agent:1.1.0` ([11](./11-optimal-customer-product.md), [08](./08-cloud-served-agent-config.md)). This page is the Node checkout path.  
 **Depends on:** [01-what-is-agent-mcp](./01-what-is-agent-mcp.md), [05-config-and-secrets](./05-config-and-secrets.md), [07-chat-and-serve](./07-chat-and-serve.md)
 
 Most customers never install Agent MCP. Investigation is **Server MCP** (hosted URL or the Truss dashboard). Agent MCP is only for customers who will **push intel into their own systems**.

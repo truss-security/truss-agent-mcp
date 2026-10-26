@@ -1,30 +1,31 @@
-# Future — Cloud-served agent config
+# Cloud-served agent config
 
-**Status:** Future update — not in phases 1–6  
-**Depends on:** [01-what-is-agent-mcp](./01-what-is-agent-mcp.md), [05-config-and-secrets](./05-config-and-secrets.md), [03-dual-server-host](./03-dual-server-host.md)
+**Status:** Pinned product Phase 3. Discord slice exists on truss-api `test` and truss-dashboard `test`. Not the initial release ([00-product-phases](./00-product-phases.md)). Do not extend it.  
+**Depends on:** [01-what-is-agent-mcp](./01-what-is-agent-mcp.md), [05-config-and-secrets](./05-config-and-secrets.md), [07-chat-and-serve](./07-chat-and-serve.md)
 
-Truss can store **your** Agent connector/job definitions on the API and let Server MCP **discover** them. Secrets and destination POST still run only on the laptop.
+Truss stores **your** Agent runners, connections, and jobs. Server MCP can list them and can save a Docker Discord job. Secrets and the Discord POST still run only on the customer host.
 
-This does **not** put Discord/SIEM credentials in Truss cloud. It does **not** add `push_to_discord` to hosted `/mcp`.
+This does **not** put Discord webhook URLs in Truss cloud. It does **not** add `push_to_discord` to hosted `/mcp`.
+
+Customer image: `ghcr.io/truss-security/truss-agent:1.1.0`.
 
 ---
 
 ## Why
 
-Operators will want one place to edit filters and destinations (dashboard), then run the same bundle on a SOC host without copying JSON by hand. Claude should be able to ask “what connectors do I have?” using the same OAuth identity as investigation — without Truss ever seeing the webhook.
+Operators edit filters and destinations in one place (dashboard Agent 2, or a host that calls Server MCP), then run the same bundle on a SOC host without copying JSON by hand. A host can ask “what jobs do I have?” with the same identity as investigation, and Truss still never sees the webhook.
 
-Local files + `.env` remain the Phase 2 source of truth. Cloud catalog is an optional control plane **after** env-ref configs are real in dashboard export (no inline `webhookUrl`).
+Local JSON plus `.env` remains the offline format. The customer default is the remote bundle.
 
 ---
 
-## Split (unchanged)
+## Split
 
-| On Truss API / dashboard | Stay on the laptop (`.env` / host env) |
-|--------------------------|----------------------------------------|
-| Connection **names** and types (`discord`, later SIEM types) | Webhook URLs, HEC tokens, SIEM/EDR keys |
-| `webhookUrlEnv: "DISCORD_WEBHOOK_ALERTS"` (the **name** only) | The value of that variable |
-| Job schedule, FilterQL, window, `outputFormat`, enabled | Ability to POST to Discord |
-| Agent display name; which profiles belong to this user | |
+| On Truss (Supabase / API / dashboard) | Stay on the host (`.env` / `env.template`) |
+|---------------------------------------|--------------------------------------------|
+| Runner name and type (`docker`, `manual`, `n8n`, `zapier`, `make`, `tines`) | Ability to POST to Discord |
+| Connection name, destination (`discord`), `secret_env` (the **name** only) | The value of that variable |
+| Job name, FilterQL, interval, enabled, secret-free `spec` | `TRUSS_API_KEY` |
 
 Env **names** are a contract (“this job needs `DISCORD_WEBHOOK_ALERTS` locally”), not secrets. Env **values** never sync to Truss.
 
@@ -32,99 +33,97 @@ If the API stored `webhookUrl`, Truss would become a vault of customer destinati
 
 ---
 
-## Server MCP: discover only
+## What is stored
 
-Hosted `/mcp` stays investigation-first. A **narrow** extra surface, same OAuth (or API key) user as today’s Server MCP, returns **only that user’s** secret-free rows:
+Schema lives in truss-dashboard (`supabase/migrations/20261018140000_delivery_runners.sql`). The API only reads and writes it.
 
-| Tool (illustrative) | Returns |
-|---------------------|---------|
-| `list_my_agent_profiles` | Profile ids / names the caller owns |
-| `get_my_agent_bundle` | `agent` + connections + jobs; `*Env` names only |
-| `get_my_agent_env_template` | Commented `.env` lines (`# DISCORD_WEBHOOK_ALERTS=`), never values |
+| Table | Rows |
+|-------|------|
+| `delivery_runners` | Per user. `name`, `type`, `enabled`, optional description. Export hash for the Agent 2 zip. |
+| `delivery_connections` | Per user. `name`, `destination`, `secret_env`, `enabled`. |
+| `delivery_jobs` | Per user, one runner, one connection. FilterQL, `interval_minutes`, `enabled`, `spec` jsonb. `spec` rejects `http://` and `https://`. |
 
-Eligibility can match MCP today (Growth+; Community denied).
+Row-level security is per `user_id`. Names are lowercase slugs.
 
-Claude with **only** Server MCP can list connectors and see which env vars are required. It **cannot** post to Discord. That requires local Agent MCP / `serve`, where `.env` exists.
-
-**Do not** add destination push tools on Server MCP even if the cloud knows the connection name. No webhook on the server, and storing one to make push work would break the split.
-
-**Writes:** prefer the **dashboard** as editor. `upsert_my_agent_bundle` from Claude is possible later but easy to get wrong (overwrites, injected jobs). Start **read / discover** only.
+`GET /delivery/config?runner=<name>` and `GET /delivery/config/{id}` (API key) return the on-disk bundle shape: `agent`, `connections` (`webhookUrlEnv`), `jobs` (`formatVersion: 2`). The bundle includes Docker Discord jobs for that runner. Other runner types and destinations are omitted until the image can run them.
 
 ---
 
-## Local Agent: pull, then bind secrets
+## Server MCP
 
-```
-Dashboard (edit)  →  Truss API (secret-free bundle, per user)
-                         │
-                         │  OAuth or API key
-                         ▼
-                   truss-mcp sync  /  serve --pull
-                         │
-                         ├─ cache connections.json + jobs.json
-                         ├─ .env still local; fail closed if a *Env name is unset
-                         └─ run-job / serve / (phase 3) MCP push tools
-```
+Same OAuth or API key user as investigation. Tools return **only that user’s** rows. They do not POST to Discord and they reject webhook URLs in arguments.
 
-Runtime stays local:
+| Tool | Behavior |
+|------|----------|
+| `list_agent_delivery` | Connections, runners, and jobs: names, destination, filter, interval, enabled, `secretEnv`. No secret values. |
+| `get_discord_delivery_setup` | Recipe for `scheduler` = `zapier`, `make`, `n8n`, `tines`, or `docker`. Args are filter, interval, and scheduler. When `scheduler` is `docker` and the caller has a user id, the API saves a runner, connection (`DISCORD_WEBHOOK_ALERTS`), and job, then returns `quickStart` (remote compose + `.env`) and `files` (mounted JSON, remote left unset). |
 
-1. Pull **your** bundle.
-2. Resolve `webhookUrlEnv` from process env.
-3. Search Truss (API key) and POST to the destination from this machine.
+Dashboard **Agent 2** (`/agent-2`) is the editor: create runners, connections, and jobs, then download a zip.
 
-`truss-mcp doctor` already fits: “bundle says `DISCORD_WEBHOOK_ALERTS` — is it set?” without calling Discord.
+| Download | Files | Runtime |
+|----------|-------|---------|
+| Short start | `compose.yaml`, `env.template` | `TRUSS_DELIVERY_REMOTE=1`, `TRUSS_DELIVERY_RUNNER=<name>`. Image line is the GHCR tag. No config volume. |
+| Offline | compose with `./config` mounted, `env.template`, `connections.json`, `jobs.json`, `agent.json` | Leave `TRUSS_DELIVERY_REMOTE` unset. |
 
-Optional dashboard UX: show “required env: `DISCORD_WEBHOOK_ALERTS`” and never a paste box for the webhook (or a local-only helper).
+The MCP recipe uses `.env` for the same two starts. Agent 2 names that file `env.template`. Both set the webhook lines blank.
+
+There is no general `upsert_my_agent_bundle` tool. The Docker path of `get_discord_delivery_setup` is the one Server MCP write. Other edits go through Agent 2.
 
 ---
 
-## Two-server host (same as [03](./03-dual-server-host.md))
+## Local runtime
+
+```
+Agent 2 or get_discord_delivery_setup
+        │
+        ▼
+Supabase (secret-free runner, connection, job)
+        │
+        │  x-api-key
+        ▼
+GET /delivery/config?runner=<name>
+        │
+        ▼
+container (ghcr.io/truss-security/truss-agent:1.1.0)
+        ├─ resolve webhookUrlEnv from env (fail closed if unset)
+        ├─ POST /product/search
+        └─ POST Discord from this machine
+```
+
+`TRUSS_DELIVERY_REMOTE=1` selects that pull inside `serve` and `run-job` (`src/delivery/remote-config.ts`). A job-only change is `docker compose restart`. A new webhook env name is a line in the env file and `docker compose up -d --force-recreate`.
+
+Offline JSON in `config/` still runs when remote mode is unset. Engineering compose in this repo builds `truss-agent:local`. Customers pull the GHCR tag.
+
+---
+
+## Two-server host
 
 ```
 Cursor / Claude
-  ├─ Server MCP     search intel + “what are MY agent configs?”
-  └─ Agent MCP      “push using discord-alerts” / serve
+  ├─ Server MCP     search intel, list my jobs, save a Docker Discord job
+  └─ Agent MCP      run_job_now / serve
                     secrets only in local env
 ```
 
-Example: Server MCP `get_my_agent_bundle` → model sees job `discord-malware-hourly` → Agent MCP `run_job_now` (phase 3) with the **name**. The webhook never crosses Truss or the chat transcript.
+Example: `list_agent_delivery` shows job `discord-feed` on runner `prod-docker` → local `run_job_now` with that **name**, or the container runs it on its interval. The webhook never crosses Truss or the chat transcript.
 
 ---
 
-## What already exists (do not confuse)
+## Still open
 
-| Today | Relation to this doc |
-|-------|----------------------|
-| Dashboard connections/jobs **export zip** | Editor + file bundle; still often embeds `webhookUrl` |
-| `POST /agent-data` (`integration_configs` + saved filter by `configName`) | Narrow **named filter** lookup, not the full env-ref connector plane |
-| Local `config/*.json` + `.env` ([05](./05-config-and-secrets.md)) | Phase 2 source of truth |
+- Slack, Teams, and any destination other than Discord in the bundle
+- Local stdio list / upsert / push tools in this package (`run_job_now` is the one that exists)
+- A `truss-mcp sync` subcommand (pull is env-driven inside `serve` / `run-job`, not a separate command)
+- Path B in the Discord journey (Truss stores the webhook and POSTs). That is a different product decision and is not this design
+- Sunset of the local search tools, and the live README swap ([04](./04-migration-phases.md) phases 4 and 6)
 
-Treat `/agent-data` as **legacy** unless you explicitly replace it with a per-user **bundle** API that uses the env-ref schema. Do not teach Agent MCP to call `/agent-data` as a substitute for this design.
-
----
-
-## Prerequisites (before building this)
-
-1. Local env-ref schema is the only on-disk format ([05](./05-config-and-secrets.md)).
-2. Dashboard export emits `webhookUrlEnv` + `.env` **template**, not live webhook URLs.
-3. Phase 3 local push tools exist so Claude can act on **names** after discovery.
-4. New API + Supabase tables (or a redesigned successor to `integration_configs`) owned with dashboard migrations — not ad hoc in this npm package.
-
-Cross-repo: **truss-api** (bundle REST + optional Server MCP tools), **truss-dashboard** (editor, consent, schema), **truss-docs** (public story), this repo (`sync` / `--pull` / doctor).
+`POST /agent-data` stays the older named-filter lookup. Delivery uses `/delivery/config` and the three tables above. Do not teach the agent to call `/agent-data` as this bundle.
 
 ---
 
-## Rules (so the split does not collapse)
+## Rules
 
-1. Cloud JSON is the **env-ref** schema only. Do not persist today’s inline `webhookUrl` into Postgres.
-2. Discovery ≠ delivery. No destination execution in Lambda.
-3. Server MCP tools are **your** configs only (caller identity).
+1. Cloud JSON is the env-ref schema only. Do not persist inline `webhookUrl` into Postgres.
+2. Discovery and recipe text are not delivery. No destination execution in Lambda.
+3. Server MCP tools are the caller’s configs only.
 4. Secrets never appear in MCP tool arguments, logs, or API responses.
-
----
-
-## Out of scope here
-
-- Implementing API routes, MCP tools, or `truss-mcp sync`
-- Changing hosted investigation catalog (`lookup_ioc`, `search_threats`, …)
-- Phases 1–6 in [04](./04-migration-phases.md) (this is after those)

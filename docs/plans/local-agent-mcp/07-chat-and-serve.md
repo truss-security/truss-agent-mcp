@@ -1,6 +1,6 @@
 # Phase 2 — Chat adapters and `serve`
 
-**Status:** Planning — first Agent **value**; still no MCP connection/job tools  
+**Status:** Discord slice implemented (`src/delivery/`, `run-job`, `serve`). Slack and Teams are still later. Cloud editing is [08](./08-cloud-served-agent-config.md).  
 **Phase:** 2 ([04-migration-phases](./04-migration-phases))  
 **Depends on:** [05-config-and-secrets](./05-config-and-secrets), [06-how-intel-is-pulled](./06-how-intel-is-pulled)
 
@@ -83,7 +83,7 @@ Example JSON belongs next to `env.example` **when coding**, not in live `config/
 
 ## Vertical slice (first code after these docs)
 
-**Status:** Discord slice implemented in `src/delivery/` (`run-job`, `serve`). Path C image is `Dockerfile` and `deploy/discord/` (local tag `truss-agent:local`). Slack/Teams still later in Phase 2. Config is hand-written (examples + `.env`); no migrator.
+**Status:** Discord slice implemented in `src/delivery/` (`run-job`, `serve`). Engineering compose in this repo still builds local tag `truss-agent:local`. The customer image is `ghcr.io/truss-security/truss-agent:1.1.0` (Agent 2 download and `get_discord_delivery_setup`). Slack/Teams still later in Phase 2. Offline config is hand-written JSON plus `.env`. The customer path pulls the bundle instead of copying JSON.
 
 Do not implement the whole matrix in one PR. First merge that proves Phase 2:
 
@@ -103,7 +103,7 @@ Slack/Teams can follow in the same phase once Discord is green.
 4. `truss-mcp run-job discord-malware-hourly`
 5. `truss-mcp serve`
 
-Interactive “ask Cursor to search, then push” waits for **Server MCP + phase 3 tools**. Until then, analysts still search in Server MCP (or today’s stdio search) and copy a filter into `jobs.json` by hand — same as today’s two-repo dance, but one binary for the scheduled half.
+Customers edit jobs on Agent 2 or ask Server MCP for `get_discord_delivery_setup`. The container restarts to pick up a saved job. Copying `jobs.json` by hand is the offline path. Local stdio list / upsert / push is still phase 3; `run_job_now` is the local tool that exists.
 
 ## Relationship to docs/07
 

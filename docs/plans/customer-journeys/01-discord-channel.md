@@ -1,6 +1,6 @@
 # Journey — Discord channel for new malware
 
-**Status:** Chat MVP — Path A step 1 on Server MCP; dashboard Auto chat is an MCP host of the same catalog  
+**Status:** Pinned with product Phase 3 and Truss 2.0 ([../local-agent-mcp/00-product-phases.md](../local-agent-mcp/00-product-phases.md)). The initial release does not store connector config and does not push to Discord. Path A recipes on Server MCP are the kind of guidance Phase 2 keeps; the Docker image and saved jobs are the pinned cut.  
 **North star:** [../local-agent-mcp/11-optimal-customer-product.md](../local-agent-mcp/11-optimal-customer-product.md)  
 **Related:** [../local-agent-mcp/07-chat-and-serve.md](../local-agent-mcp/07-chat-and-serve.md) · Server MCP in **truss-api** `documentation/architecture/mcp.md`
 
@@ -78,7 +78,7 @@ Dashboard (not Server MCP `push_to_discord`): they paste an allowlisted `https:/
 
 This **is** storing a destination secret. Acceptable for **chat** MVP; do not casually do the same for Splunk HEC. Mitigations: KMS, never log the token, allowlist Discord hosts (SSRF), deletion on churn.
 
-Investigation `/mcp` stays query-only. The job runner is a dashboard/API scheduler using public search routes.
+Path B still must not add a Discord POST tool on `/mcp`. Listing and Discord recipes already exist (`list_agent_delivery`, `get_discord_delivery_setup`). The path B runner would be a dashboard/API scheduler using public search routes, and it would store the webhook. That store is not built.
 
 ### C — No scheduler, webhook stays on-prem: Docker
 

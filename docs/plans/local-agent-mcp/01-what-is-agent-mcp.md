@@ -1,6 +1,6 @@
 # What is Truss Agent MCP?
 
-**Status:** Planning — why this repo exists, and what it is not  
+**Status:** Pinned Truss 2.0 split. Release strategy is [00-product-phases](./00-product-phases.md). This doc is why a local agent exists later, not what to build now.  
 **Audience:** Truss engineering  
 **This document:** product split and rationale only. Implementation belongs in later docs in this folder.
 
@@ -22,11 +22,12 @@ Owned by **truss-api**. Public story lives in **truss-docs**.
 - Endpoint: `POST /mcp` (Streamable HTTP, JSON response mode)
 - Auth: OAuth 2.1 (recommended) or `x-api-key`
 - Eligibility: Growth+ (Community denied)
-- Tools: `lookup_ioc`, `search_threats`, `get_product`, `get_product_stix`, `search_stix`
-- Backing: in-process public product search / STIX — the same capabilities as the public REST API
+- Investigation tools: `lookup_ioc`, `search_threats`, `get_product`, `get_product_stix`, `search_stix`
+- Delivery tools (secret-free): `list_agent_delivery`, `get_discord_delivery_setup` — see [08](./08-cloud-served-agent-config.md)
+- Backing: in-process public product search / STIX — the same capabilities as the public REST API — plus the caller’s Supabase delivery rows
 - Metering: Truss-side quotas on `tools/call`
 
-Server MCP is the **canonical investigation surface**. Cursor, Claude, registries, and partner agents should connect here. It does not hold Discord webhooks, SIEM tokens, or any other customer destination credentials. It does not push into customer infrastructure.
+Server MCP is the **canonical investigation surface**. Cursor, Claude, registries, and partner agents should connect here. It does not hold Discord webhooks, SIEM tokens, or any other customer destination credentials. It does not push into customer infrastructure. `get_discord_delivery_setup` can save a Discord job (env **name** only) and return a recipe. It does not POST to Discord.
 
 This package may document how to *call* that endpoint (configs, `validate-remote`, doctor). It does not host it.
 
@@ -136,9 +137,9 @@ Operators explore in Server MCP, then ask Agent MCP to push or to persist a job.
 
 ## 7. Current repo vs this definition
 
-Today this package is a **hybrid**: client/doctor for Server MCP **plus** a duplicate local query MCP. Destination push still lives in **truss-agent**. That mix is why the repo feels like “two things.”
+This package is still a **hybrid**: client/doctor for Server MCP, local Discord delivery (`serve`, `run-job`, `run_job_now`, remote bundle pull), **and** a duplicate local query MCP. Customer Discord setup is the dashboard Agent 2 page plus Server MCP, stored in Supabase ([08](./08-cloud-served-agent-config.md)). The published runtime is `ghcr.io/truss-security/truss-agent:1.1.0`.
 
-Target: this repo **is** Agent MCP. Server MCP stays in truss-api. Interactive retrieval is not this package’s product. Local delivery is.
+Target: this repo **is** the local Agent runtime. Server MCP stays in truss-api. Interactive retrieval is not this package’s product. Local delivery is.
 
 ---
 
@@ -148,7 +149,7 @@ Target: this repo **is** Agent MCP. Server MCP stays in truss-api. Interactive r
 - [AGENTS.md](./AGENTS.md) — freeze rules for new work
 - [02-identity-freeze](./02-identity-freeze) · [03-dual-server-host](./03-dual-server-host) · [04-migration-phases](./04-migration-phases)
 - Phase 2: [05-config-and-secrets](./05-config-and-secrets.md) · [06-how-intel-is-pulled](./06-how-intel-is-pulled.md) · [07-chat-and-serve](./07-chat-and-serve.md)
-- Future: [08-cloud-served-agent-config](./08-cloud-served-agent-config.md)
+- Cloud bundle (Discord slice shipped): [08-cloud-served-agent-config](./08-cloud-served-agent-config.md)
 - Server MCP (API): `truss-api/documentation/architecture/mcp.md`
 - Server MCP (public): `truss-docs/docs/data/mcp.md`
 - Destination matrix (older plan, still useful for *what* to push): [../../07-unified-agent-delivery-architecture.md](../../07-unified-agent-delivery-architecture.md)

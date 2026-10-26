@@ -1,6 +1,6 @@
 # Dual-server host setup (target)
 
-**Status:** Planning — do not replace `config/*.json` yet  
+**Status:** Target host picture. Do not replace `config/*.json` yet. Server MCP on `test` already lists delivery config and returns Discord recipes ([08](./08-cloud-served-agent-config.md)).  
 **Depends on:** [01-what-is-agent-mcp](./01-what-is-agent-mcp), [02-identity-freeze](./02-identity-freeze)
 
 The MCP host (Cursor, Claude Desktop, custom agent) should attach **two** servers. One product per process.
@@ -8,7 +8,7 @@ The MCP host (Cursor, Claude Desktop, custom agent) should attach **two** server
 ```
 MCP host
     │
-    ├─► truss          Server MCP     investigation
+    ├─► truss          Server MCP     investigation + secret-free Discord setup
     │                  https://api.truss-security.com/mcp
     │                  OAuth (or x-api-key)
     │
@@ -24,8 +24,8 @@ Today’s samples are **one** server named `truss-mcp` pointing at either the ho
 | | **truss** (Server MCP) | **truss-agent** (this package) |
 |--|------------------------|--------------------------------|
 | Transport | Remote Streamable HTTP | Local stdio |
-| Auth | OAuth or `x-api-key` | Destination secrets in env; Truss API key only for later *internal* job pull |
-| Tools (target) | `lookup_ioc`, `search_threats`, `get_product`, STIX | connections, jobs, push — **not** a search catalog |
+| Auth | OAuth or `x-api-key` | Destination secrets in env; `TRUSS_API_KEY` for the job’s REST pull |
+| Tools | `lookup_ioc`, `search_threats`, `get_product`, STIX, `list_agent_delivery`, `get_discord_delivery_setup` | `run_job_now` today; list / upsert / push still later — **not** a search catalog |
 | Who owns it | truss-api | this repo |
 
 If the host only needs intel, it only needs Server MCP. Agent MCP is for customers who will push into **their** systems.

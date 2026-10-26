@@ -1,6 +1,6 @@
 # Optimal customer product — Truss intel in their systems
 
-**Status:** North star for *how customers should get Truss into production*. Not an implementation spec.  
+**Status:** Pinned Truss 2.0 north star. Not the initial release. Phase 2 is setup guidance from platform MCP, with no stored connector or runner config ([00-product-phases](./00-product-phases.md)).  
 **Audience:** Truss engineering  
 **Supersedes (for customer-product questions):** [10-customer-path](./10-customer-path.md) and operator UX in [../../07-unified-agent-delivery-architecture.md](../../07-unified-agent-delivery-architecture.md).  
 **Does not replace:** public API boundary, “no destination secrets in Truss cloud,” or Server MCP as the investigation catalog.
@@ -24,7 +24,7 @@ Truss is a **core source of threat intelligence**. Customers should be able to *
 That is two jobs:
 
 1. **Query** — structured intel (search, IOC lookup, STIX). Already Server MCP + REST + dashboard.
-2. **Act / integrate** — stand up delivery and keep it running. This is the gap. Today we ask a human to clone a repo, edit JSON, and run a process. The intended experience is: **an AI does that work**.
+2. **Act / integrate** — stand up delivery and keep it running. Discord on a customer container is the path that exists: Agent 2 (or Server MCP) saves the job, the host fills `.env`, and `ghcr.io/truss-security/truss-agent:1.1.0` runs it. Slack, SIEM, and the rest of “an AI wires it in” are still the gap.
 
 SOC buyers will not live in this Git repo.
 
@@ -196,7 +196,7 @@ Truss still never stores a Sentinel shared key or workspace secret. Azure creden
 
 Splunk MVP is HEC, not TAXII: [02-splunk-job](../customer-journeys/02-splunk-job.md). OpenCTI still wants a pollable collection (TAXII or a REST connector they host).
 
-**Gap vs shipped Server MCP** (`truss-api` `documentation/architecture/mcp.md`): `/mcp` is investigation plus Discord setup recipes — `lookup_ioc`, `search_threats`, `get_product`, `get_product_stix`, `search_stix`, and `get_discord_delivery_setup` (Zapier, Make, n8n, Tines; no webhook args, no Discord POST). OAuth or `x-api-key`, no LLM. Dashboard **Auto** chat hosts that same catalog in-process (logged-in session). Splunk recipes are not shipped. Dashboard Threat/Knowledge/Both modes remain smart search + doc RAG. STIX v1 is request/response REST+MCP, not TAXII collections (called out as a later effort in STIX architecture). `POST /api-key/create` is admin-only. Connecting an assistant to `https://api.truss-security.com/mcp` lets them *query* Truss and emit a Discord scheduler recipe, not stand up a SIEM feed.
+**Gap vs shipped Server MCP** (truss-api `test`): `/mcp` is investigation plus Discord delivery — `lookup_ioc`, `search_threats`, `get_product`, `get_product_stix`, `search_stix`, `list_agent_delivery`, and `get_discord_delivery_setup` (`zapier`, `make`, `n8n`, `tines`, `docker`; no webhook args, no Discord POST). The Docker scheduler saves the job and returns compose for `ghcr.io/truss-security/truss-agent:1.1.0`. OAuth or `x-api-key`, no LLM. Dashboard **Auto** chat hosts that same catalog in-process (logged-in session). Agent 2 (`/agent-2`) is the editor and the zip download. Splunk recipes are not shipped. Dashboard Threat/Knowledge/Both modes remain smart search + doc RAG. STIX v1 is request/response REST+MCP, not TAXII collections (called out as a later effort in STIX architecture). `POST /api-key/create` is admin-only. Connecting an assistant to `https://api.truss-security.com/mcp` lets them query Truss, list their jobs, and emit a Discord recipe. It does not stand up a SIEM feed.
 
 
 | Need for this journey                                                           | Shipped? | Work                                                                                       |
@@ -229,7 +229,7 @@ Optional overlay, not the default install: Server MCP for investigation, local `
 
 ## 7. Secrets and the dashboard agent
 
-The dashboard agent can store **secret-free** bundles (connection names, FilterQL, `webhookUrlEnv: "DISCORD_WEBHOOK_ALERTS"`). That is [08](./08-cloud-served-agent-config.md), pulled forward as part of *setup*, not a far-future extra.
+Agent 2 and Server MCP store **secret-free** bundles (runner, connection name, FilterQL, `webhookUrlEnv` / `secret_env`). That is [08](./08-cloud-served-agent-config.md), shipped for Discord.
 
 It must not:
 
@@ -260,10 +260,10 @@ Existing `run-job` / `serve` / Discord / `run_job_now` are the **kernel** of B a
 
 | Phase  | Customer can…                                   | We build                                                                                                                                                          |
 | ------ | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **P0** | Discord digest on a box they control            | Env-ref JSON, `run-job`, `serve`, `run_job_now`, example JSON names, `Dockerfile`, and `deploy/discord/compose.yaml` (local tag `truss-agent:local`). Registry publish is still open; until then do not tell customers to clone for production. |
+| **P0** | Discord digest on a box they control            | **Shipped.** Env-ref JSON, `run-job`, `serve`, `run_job_now`, `Dockerfile`, `deploy/discord/`. Customer image `ghcr.io/truss-security/truss-agent:1.1.0`. Agent 2 downloads compose that pulls it. |
 | **P1** | Get Truss into a SIEM without our daemon        | TAXII or equivalent pull + dashboard “connect Splunk/Sentinel/OpenCTI” copy. Setup agent can be a scripted wizard before it is an LLM.                            |
-| **P2** | AI-assisted setup                               | Dashboard (or `truss-mcp init` that is destination-aware) emits compose + `.env` template + job from a questionnaire. LLM optional.                               |
-| **P3** | Their AI configures jobs                        | Act tools on local runtime only: list/upsert connection & job, `run_job_now`, test. Server MCP stays query.                                                       |
+| **P2** | AI-assisted setup                               | **Discord slice shipped:** Agent 2 and `get_discord_delivery_setup` emit compose, an env template, and a saved job. A destination-aware `truss-mcp init` for SIEM is still open. |
+| **P3** | Their AI configures jobs                        | **Partial.** Server MCP lists jobs and can save a Docker Discord job. Local `run_job_now` runs one by name. Local list / upsert / push and a connection test tool are still open. |
 | **P4** | Slack/Teams; Splunk HEC push; EDL pull-mode     | Small adapter set. Still not 26 SDKs.                                                                                                                             |
 | **P5** | Vendor-native push (Falcon, Panorama, XSOAR, …) | docs/07 matrix as a backlog, one adapter when a customer needs it.                                                                                                |
 

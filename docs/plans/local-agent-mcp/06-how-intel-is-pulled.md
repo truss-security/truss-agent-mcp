@@ -1,6 +1,6 @@
 # Phase 2 — How intel is pulled
 
-**Status:** Planning  
+**Status:** Discord headless pull is implemented (SDK REST). Remote jobs load with `TRUSS_DELIVERY_REMOTE=1`.  
 **Phase:** 2 ([04-migration-phases](./04-migration-phases))  
 **Depends on:** [01-what-is-agent-mcp](./01-what-is-agent-mcp), [05-config-and-secrets](./05-config-and-secrets)
 
@@ -10,8 +10,8 @@
 
 | Path | Who calls Truss | What the model sees |
 |------|-----------------|---------------------|
-| **Interactive** | Host → **Server MCP** | `lookup_ioc`, `search_threats`, `get_product`, STIX |
-| **Headless delivery** | `truss-mcp serve` / `run-job` → **SDK REST** | Nothing. No chat. Log lines only. |
+| **Interactive** | Host → **Server MCP** | Investigation tools, plus `list_agent_delivery` and `get_discord_delivery_setup` |
+| **Headless delivery** | `truss-mcp serve` / `run-job` → **SDK REST** | Nothing. No chat. Log lines only. Config is local JSON, or `GET /delivery/config?runner=` when `TRUSS_DELIVERY_REMOTE=1` |
 
 Phase 3 may add “push these product ids” (host already got them from Server MCP) and optionally a delivery-only `push_search_to_connection`. That still is not a browse catalog. **Not Phase 2.**
 
@@ -19,15 +19,18 @@ Do **not** have `serve` speak MCP to `https://api.truss-security.com/mcp`. OAuth
 
 ```
 truss-mcp serve
-    │  read jobs.json + connections.json
+    │  local jobs.json + connections.json
+    │  or GET /delivery/config?runner=  (TRUSS_DELIVERY_REMOTE=1)
     │  resolve webhookUrlEnv (fail closed)
     │  on tick:
     ▼
 TrussClient  POST /product/search   (API key)
     │
     ▼
-formatter → Discord/Slack/Teams webhook
+formatter → Discord webhook
 ```
+
+Slack and Teams are the same shape when those adapters exist. They do not yet.
 
 ## Public API boundary
 

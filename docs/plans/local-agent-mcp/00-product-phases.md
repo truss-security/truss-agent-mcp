@@ -1,0 +1,50 @@
+# Product phases
+
+**Status:** Current strategy. This file wins when it disagrees with [04](./04-migration-phases.md), [08](./08-cloud-served-agent-config.md), or [11](./11-optimal-customer-product.md).  
+**Active work:** Phase 2, in **truss-api** at `documentation/plans/platform-mcp/`.
+
+The initial release is the platform. Customers learn how to get Truss data into their own systems by asking Truss bot or by calling platform MCP. Truss does not store their connector or runner configuration, and Truss does not push into their environment.
+
+Numbers inside [02](./02-identity-freeze.md)–[09](./09-run-job-now.md) are the older local-agent migration slices. They are not these product phases.
+
+## Phase 1 — complete
+
+What production already is.
+
+| Piece | What it is |
+|-------|------------|
+| Platform API | Public REST (`/product/search`, STIX, product fetch) |
+| Platform MCP | `https://api.truss-security.com/mcp` — investigation tools |
+| Platform AI Assistant | Truss bot, also called Mr. T. Dashboard Auto mode hosts the same MCP catalog |
+
+## Phase 2 — current
+
+Truss bot talks to a human customer and tells them how to set things up.
+
+Build platform MCP so it can answer a wide set of questions about connectors, runners, and the other ways to get Truss data into a customer system. The same answers are what Truss bot says, what the docs say, and what a customer's own agent gets by calling platform MCP.
+
+Phase 2 does **not** store connector or runner config. No per-user jobs, webhook env names, or "here is what you already saved." The customer keeps that state in their own scheduler, SIEM, or notes.
+
+## Phase 3 — pinned
+
+A cut of this already exists on the `test` branches: Docker image `ghcr.io/truss-security/truss-agent:1.1.0`, Agent 2, and Supabase `delivery_runners` / `delivery_connections` / `delivery_jobs`. Server MCP can list that config and save a Docker Discord job. Details: [08](./08-cloud-served-agent-config.md).
+
+Leave it. Do not extend it for the initial release. The product intent when we unpin it:
+
+- The customer can save connectors, so Truss bot can say what they have done and remind them how to use it
+- History of queries
+- A technical account manager: where they are, how long Truss has been with them, and the value delivered ("I have had your back for 18 months")
+
+## Truss 2.0 — pinned (Phase 4)
+
+Truss bot helps push data into the customer environment. The local runtime is this repository: `serve`, `run-job`, `run_job_now`, and the local MCP agent. Design for that stays in [01](./01-what-is-agent-mcp.md)–[11](./11-optimal-customer-product.md) and the [customer journeys](../customer-journeys/).
+
+Do not add destinations, control-plane tools, or a second search catalog here while Phase 2 is the release.
+
+## What to do now
+
+| Repo | Now |
+|------|-----|
+| truss-api | Phase 2 platform MCP: setup guidance for connectors and runners. No new stored customer config. |
+| truss-dashboard | Truss bot uses that guidance. Do not grow Agent 2 as a release feature. |
+| this repo | Pinned. Keep the Discord runtime that already exists. Do not start the next local-agent slice. |

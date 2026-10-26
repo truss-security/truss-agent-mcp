@@ -1,6 +1,6 @@
 # Phase 2 — Config and secrets
 
-**Status:** Planning — contract for delivery foundation; no live `config/` swap yet  
+**Status:** Discord env-ref schema is the on-disk format and the cloud format ([08](./08-cloud-served-agent-config.md)). Live `config/cursor.mcp.json` is still the hybrid sample.  
 **Phase:** 2 ([04-migration-phases](./04-migration-phases))  
 **Depends on:** [01-what-is-agent-mcp](./01-what-is-agent-mcp), [02-identity-freeze](./02-identity-freeze)
 

@@ -1,17 +1,17 @@
 # Agent operations — Truss Agent MCP (target)
 
-**This file is the migration guide, not the shipped product guide.**
+**This file is the migration guide for the pinned local agent, not the current release plan.**
 
-Until live docs are replaced: root [`AGENTS.md`](../../../AGENTS.md), [`README.md`](../../../README.md), and [`docs/`](../../) still describe **current code**. When those conflict with this folder, **this folder wins for new work**.
+Current release work is Phase 2 platform MCP in truss-api. Read [00-product-phases](./00-product-phases.md) first. Do not implement the next slice in this repo.
 
-Read [01-what-is-agent-mcp](./01-what-is-agent-mcp) first.
+Until live docs are replaced: root [`AGENTS.md`](../../../AGENTS.md), [`README.md`](../../../README.md), and [`docs/`](../../) still describe **shipped code**. When those conflict with this folder about the local agent, **this folder wins**. When this folder conflicts with [00](./00-product-phases.md) about what to build next, **00 wins**.
 
 ## What this repo is becoming
 
 | Product | Owner | Job |
 |---------|--------|-----|
-| **Truss Server MCP** | truss-api `https://api.truss-security.com/mcp` | Investigation (`lookup_ioc`, `search_threats`, `get_product`, STIX) |
-| **Truss Agent MCP** | this package, local stdio | Destinations: Discord/SIEM/EDR/SOAR/NGFW, jobs, local secrets |
+| **Truss Server MCP** | truss-api `https://api.truss-security.com/mcp` | Investigation (`lookup_ioc`, `search_threats`, `get_product`, STIX) plus secret-free delivery list and Discord setup ([08](./08-cloud-served-agent-config.md)) |
+| **Truss Agent MCP** | this package, local stdio / published image | Destinations: Discord today; SIEM/EDR/SOAR/NGFW later. Jobs and local secrets |
 
 This package must **know about** Server MCP. It must **not re-implement** it.
 
@@ -28,17 +28,18 @@ Do **not**:
 
 Do:
 
-- Put new planning docs in this folder
+- Put local-agent planning docs in this folder. Put Phase 2 platform MCP plans in truss-api `documentation/plans/platform-mcp/`
 - Leave existing local search tools in place until the sunset phase (do not grow them)
-- Prefer dual-server host setup in new writing: Server MCP + Agent MCP ([03](./03-dual-server-host))
+- Leave the Discord runtime and the Phase 3 config store as they are. Do not add destinations or control-plane tools for the initial release
 
 ## Two sources of truth
 
 | Question | Answer |
 |----------|--------|
 | How does shipped `truss-mcp` work today? | Root AGENTS.md, docs 01–07, guides |
-| What should I implement or document next? | This folder |
+| What should I implement or document next? | truss-api `documentation/plans/platform-mcp/`. Not this repo |
 | May I add another FilterQL/search tool? | **No** |
+| May I extend saved connector/runner config or the local agent for the initial release? | **No.** That is pinned Phase 3 and Truss 2.0 |
 | May I rewrite the public README to say we are Agent-only? | **Not yet** (code still ships search) |
 
 ## Architecture (target)
@@ -50,7 +51,7 @@ MCP host
 ```
 
 - **Interactive pull:** host calls Server MCP. Agent tools take product ids, connection/job names, or FilterQL **for jobs** — not a second search catalog.
-- **Headless pull (`serve`, later):** internal SDK/REST (or HTTP to Server MCP) inside the job runner. Not `tools/list` investigation tools.
+- **Headless pull (`serve`):** internal SDK/REST inside the job runner. With `TRUSS_DELIVERY_REMOTE=1`, config is `GET /delivery/config?runner=`. Not `tools/list` investigation tools.
 - **Optional helpers:** `validate_filter_expression` / `list_filter_attributes` may stay; they do not fetch products.
 
 ## Security
@@ -83,7 +84,7 @@ Same CI expectations as root AGENTS.md. Commit only when asked.
 
 ## Change discipline (during freeze)
 
-- **Minimize scope.** Phases 1–2 in this folder are docs only until someone starts the Discord/`serve` slice.
+- **Minimize scope.** This repo is pinned (Truss 2.0). Discord `serve` / `run-job` / `run_job_now` and the cloud bundle in [08](./08-cloud-served-agent-config.md) stay as the Phase 3 cut. Do not grow them, and do not grow local search tools.
 - Do not update `docs/04`, `src/instructions.ts`, and search schemas “together” for new investigation tools — those tools are frozen.
 - Later Agent tools (connections/jobs/push) will need schemas, register-tools, instructions, tests, and **new** catalog text in this plan (then live docs when we swap).
 
@@ -93,6 +94,7 @@ Same as root AGENTS.md (`docs/aiAssistantPlan/`, legacy vision docs, huggingface
 
 ## Related
 
+- [00-product-phases](./00-product-phases.md) — what to build now
 - [02-identity-freeze](./02-identity-freeze) — freeze detail
 - [03-dual-server-host](./03-dual-server-host) — host configs (target)
 - [04-migration-phases](./04-migration-phases) — phase map
@@ -102,4 +104,4 @@ Same as root AGENTS.md (`docs/aiAssistantPlan/`, legacy vision docs, huggingface
 - North star: [11-optimal-customer-product](./11-optimal-customer-product.md)
 - Discord journey: [../customer-journeys/01-discord-channel.md](../customer-journeys/01-discord-channel.md)
 - Splunk journey: [../customer-journeys/02-splunk-job.md](../customer-journeys/02-splunk-job.md)
-- Future: [08-cloud-served-agent-config](./08-cloud-served-agent-config.md)
+- Cloud bundle (Discord slice shipped): [08-cloud-served-agent-config](./08-cloud-served-agent-config.md)

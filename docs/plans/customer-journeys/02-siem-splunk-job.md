@@ -1,6 +1,6 @@
 # Journey — hourly Splunk job (HEC)
 
-**Status:** SIEM MVP — assistant discovers their scheduler; no TAXII; no babysitting a CLI  
+**Status:** Pinned with Truss 2.0 ([../local-agent-mcp/00-product-phases.md](../local-agent-mcp/00-product-phases.md)). Phase 2 may describe this setup from platform MCP. It does not store the HEC token or run the job.  
 **North star:** [../local-agent-mcp/11-optimal-customer-product.md](../local-agent-mcp/11-optimal-customer-product.md)  
 **Related:** [01-discord-channel](./01-discord-channel.md) (same branching) · [../../07-unified-agent-delivery-architecture.md](../../07-unified-agent-delivery-architecture.md) §6.2 `splunk-hec` · Server MCP in **truss-api** `documentation/architecture/mcp.md`
 
