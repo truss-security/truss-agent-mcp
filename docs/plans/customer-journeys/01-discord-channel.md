@@ -2,7 +2,7 @@
 
 **Status:** Pinned with product Phase 3 and Truss 2.0 ([../local-agent-mcp/00-product-phases.md](../local-agent-mcp/00-product-phases.md)). The initial release does not store connector config and does not push to Discord. Path A recipes on Server MCP are the kind of guidance Phase 2 keeps; the Docker image and saved jobs are the pinned cut.  
 **North star:** [../local-agent-mcp/11-optimal-customer-product.md](../local-agent-mcp/11-optimal-customer-product.md)  
-**Related:** [../local-agent-mcp/07-chat-and-serve.md](../local-agent-mcp/07-chat-and-serve.md) · Server MCP in **truss-api** `documentation/architecture/mcp.md`
+**Related:** [../local-agent-mcp/07-chat-and-serve.md](../local-agent-mcp/07-chat-and-serve.md) · Server MCP in **truss-api** `documentation/architecture/mcp-endpoint.md`
 
 This is the first **destination** journey. Incoming Discord webhooks are one JSON POST. The customer prompt is a **scheduled post**, not “leave `truss-mcp run-job` running.” `run-job` is a **test once** action only.
 

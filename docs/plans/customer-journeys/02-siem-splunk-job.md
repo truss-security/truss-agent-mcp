@@ -2,7 +2,7 @@
 
 **Status:** Pinned with Truss 2.0 ([../local-agent-mcp/00-product-phases.md](../local-agent-mcp/00-product-phases.md)). Phase 2 may describe this setup from platform MCP. It does not store the HEC token or run the job.  
 **North star:** [../local-agent-mcp/11-optimal-customer-product.md](../local-agent-mcp/11-optimal-customer-product.md)  
-**Related:** [01-discord-channel](./01-discord-channel.md) (same branching) · [../../07-unified-agent-delivery-architecture.md](../../07-unified-agent-delivery-architecture.md) §6.2 `splunk-hec` · Server MCP in **truss-api** `documentation/architecture/mcp.md`
+**Related:** [01-discord-channel](./01-discord-channel.md) (same branching) · [../../07-unified-agent-delivery-architecture.md](../../07-unified-agent-delivery-architecture.md) §6.2 `splunk-hec` · Server MCP in **truss-api** `documentation/architecture/mcp-endpoint.md`
 
 First SIEM to productize. HEC is one JSON POST (same family as Discord webhooks). Sentinel’s native tile wants TAXII (we do not have it). The prompt is a **scheduled ingest**, not “leave `truss-mcp run-job` running.” `run-job` is **test once** only.
 

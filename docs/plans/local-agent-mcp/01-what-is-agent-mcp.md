@@ -150,6 +150,6 @@ Target: this repo **is** the local Agent runtime. Server MCP stays in truss-api.
 - [02-identity-freeze](./02-identity-freeze) · [03-dual-server-host](./03-dual-server-host) · [04-migration-phases](./04-migration-phases)
 - Phase 2: [05-config-and-secrets](./05-config-and-secrets.md) · [06-how-intel-is-pulled](./06-how-intel-is-pulled.md) · [07-chat-and-serve](./07-chat-and-serve.md)
 - Cloud bundle (Discord slice shipped): [08-cloud-served-agent-config](./08-cloud-served-agent-config.md)
-- Server MCP (API): `truss-api/documentation/architecture/mcp.md`
+- Server MCP (API): `truss-api/documentation/architecture/mcp-endpoint.md`
 - Server MCP (public): `truss-docs/docs/data/mcp.md`
 - Destination matrix (older plan, still useful for *what* to push): [../../07-unified-agent-delivery-architecture.md](../../07-unified-agent-delivery-architecture.md)

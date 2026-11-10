@@ -1,6 +1,6 @@
 # Local Agent MCP — plan
 
-**Current strategy:** [00-product-phases](./00-product-phases.md). Phase 2 is platform MCP in truss-api (setup guidance, no stored connector or runner config). This folder is the pinned design for Phase 3 (saved config) and Truss 2.0 (local agent). Do not start the next slice here.
+**Current strategy:** [00-product-phases](./00-product-phases.md). Active platform MCP work is truss-api `documentation/plans/platform-mcp-phase1/` (setup guidance). Stored customer config is `documentation/plans/platform-mcp-phase2/`. This folder is the later local-agent design. Do not start the next slice here.
 
 Target identity for **this repo**, written here so we do not rewrite shipped README, guides, or `docs/01–07` until that later work is the release.
 

@@ -14,7 +14,7 @@ This document explains how Truss customers connect Truss' threat intelligence in
 | **Truss REST / TQL / STIX** | [docs.truss-security.com/data/api](https://docs.truss-security.com/data/api) |
 | **TypeScript SDK** | [docs.truss-security.com/data/sdk](https://docs.truss-security.com/data/sdk) |
 
-**Implementation ownership (engineering):** hosted `/mcp`, STIX mappers, and public product search live in **[truss-api](https://github.com/truss-security/truss-api)** (`documentation/architecture/mcp.md`, `src/handlers/mcpServer.ts`, `src/mcp/`, `src/handlers/searchProductsStix.ts`, `src/handlers/getProductStix.ts`). OAuth consent UX and Supabase migrations live in **truss-dashboard**. This package (`truss-agent-mcp`) ships host configs, `validate-remote` / `doctor --remote`, and optional local stdio—not the production MCP endpoint.
+**Implementation ownership (engineering):** hosted `/mcp`, STIX mappers, and public product search live in **[truss-api](https://github.com/truss-security/truss-api)** (`documentation/architecture/mcp-endpoint.md`, `src/handlers/mcpServer.ts`, `src/mcp/`, `src/handlers/searchProductsStix.ts`, `src/handlers/getProductStix.ts`). OAuth consent UX and Supabase migrations live in **truss-dashboard**. This package (`truss-agent-mcp`) ships host configs, `validate-remote` / `doctor --remote`, and optional local stdio—not the production MCP endpoint.
 
 > **Naming notes:**
 >
@@ -336,7 +336,7 @@ truss-mcp doctor --remote --strict-oauth
 |-----------|-------|---------------------------|
 | Truss public REST / STIX | **[truss-api](https://github.com/truss-security/truss-api)** (`searchProductsStix`, `getProductStix`, `src/stix/`) | Product / STIX search for Access automation |
 | Truss hosted MCP | **[truss-api](https://github.com/truss-security/truss-api)** (`src/handlers/mcpServer.ts`, `src/auth/mcpAuth.ts`, `src/mcp/`, `mcpProtectedResource`) | Streamable HTTP `/mcp`; dual auth; tool handlers |
-| MCP architecture notes | **truss-api** `documentation/architecture/mcp.md` | Internal engineering reference for OAuth, metering, tools |
+| MCP architecture notes | **truss-api** `documentation/architecture/mcp-endpoint.md` | Internal engineering reference for OAuth, metering, tools |
 | Public MCP guide | [docs.truss-security.com/data/mcp](https://docs.truss-security.com/data/mcp) | Partner/customer setup (OAuth, API key, tools, troubleshooting) |
 | Truss dashboard OAuth consent | **truss-dashboard** `/oauth/consent` | Deployment+ gate for interactive MCP |
 | Host configs / remote doctor | **truss-agent-mcp** (this repo) | `validate-remote`, Cursor samples; does **not** host `/mcp` |
@@ -510,7 +510,7 @@ OAuth `resource` (RFC 8707) must be the MCP URL itself (`https://api.truss-secur
 |-------|------|
 | **Truss MCP (public, canonical)** | [docs.truss-security.com/data/mcp](https://docs.truss-security.com/data/mcp) |
 | **Truss REST / TQL / STIX (public)** | [docs.truss-security.com/data/api](https://docs.truss-security.com/data/api) |
-| **truss-api** (hosted `/mcp` + STIX handlers) | [github.com/truss-security/truss-api](https://github.com/truss-security/truss-api) · `documentation/architecture/mcp.md` |
+| **truss-api** (hosted `/mcp` + STIX handlers) | [github.com/truss-security/truss-api](https://github.com/truss-security/truss-api) · `documentation/architecture/mcp-endpoint.md` |
 | Hosted MCP / OAuth (this-repo deep dive) | [05 — Hosted MCP OAuth](./05-hosted-mcp-oauth-architecture.md) |
 | Public REST contract (stdio boundary) | [02 — Public API contract](./02-public-api-contract.md) |
 | TQL for agents | [03 — FilterQL for LLMs](./03-filterql-for-llms.md) (TQL grammar; filename historical) |

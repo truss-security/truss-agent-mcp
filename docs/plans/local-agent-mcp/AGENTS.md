@@ -2,7 +2,7 @@
 
 **This file is the migration guide for the pinned local agent, not the current release plan.**
 
-Current release work is Phase 2 platform MCP in truss-api. Read [00-product-phases](./00-product-phases.md) first. Do not implement the next slice in this repo.
+Current release work is platform MCP Phase 1 in truss-api (`documentation/plans/platform-mcp-phase1/`). Read [00-product-phases](./00-product-phases.md) first. Do not implement the next slice in this repo.
 
 Until live docs are replaced: root [`AGENTS.md`](../../../AGENTS.md), [`README.md`](../../../README.md), and [`docs/`](../../) still describe **shipped code**. When those conflict with this folder about the local agent, **this folder wins**. When this folder conflicts with [00](./00-product-phases.md) about what to build next, **00 wins**.
 
@@ -28,7 +28,7 @@ Do **not**:
 
 Do:
 
-- Put local-agent planning docs in this folder. Put Phase 2 platform MCP plans in truss-api `documentation/plans/platform-mcp/`
+- Put local-agent planning docs in this folder. Put the active platform MCP plans in truss-api `documentation/plans/platform-mcp-phase1/`. Stored customer config is `documentation/plans/platform-mcp-phase2/`.
 - Leave existing local search tools in place until the sunset phase (do not grow them)
 - Leave the Discord runtime and the Phase 3 config store as they are. Do not add destinations or control-plane tools for the initial release
 
@@ -37,9 +37,9 @@ Do:
 | Question | Answer |
 |----------|--------|
 | How does shipped `truss-mcp` work today? | Root AGENTS.md, docs 01–07, guides |
-| What should I implement or document next? | truss-api `documentation/plans/platform-mcp/`. Not this repo |
+| What should I implement or document next? | truss-api `documentation/plans/platform-mcp-phase1/`. Not this repo |
 | May I add another FilterQL/search tool? | **No** |
-| May I extend saved connector/runner config or the local agent for the initial release? | **No.** That is pinned Phase 3 and Truss 2.0 |
+| May I extend saved connector/runner config or the local agent for the initial release? | **No.** That plan is truss-api `documentation/plans/platform-mcp-phase2/`. The local agent is Truss 2.0 |
 | May I rewrite the public README to say we are Agent-only? | **Not yet** (code still ships search) |
 
 ## Architecture (target)
