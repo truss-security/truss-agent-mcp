@@ -8,6 +8,7 @@ import {
   authorizationServerMetadataUrls,
   buildOauthCompatibilityChecklist,
   canonicalizeResourceUrl,
+  isRfcOauthErrorBody,
   parseSearchThreatsToolResult,
   parseValidateRemoteOptions,
   parseDoctorRemoteOptions,
@@ -136,10 +137,51 @@ describe('buildOauthCompatibilityChecklist', () => {
         aud: mcpUrl,
         truss_role: 'scale',
       },
+      prmScopesSupported: ['openid', 'email', 'offline_access'],
+      discoveryAuthenticate:
+        'Bearer resource_metadata="https://api-test.truss-security.com/.well-known/oauth-protected-resource", scope="openid email offline_access"',
+      invalidTokenAuthenticate:
+        'Bearer error="invalid_token", error_description="expired", resource_metadata="https://api-test.truss-security.com/.well-known/oauth-protected-resource"',
+      grantTypesSupported: ['authorization_code', 'refresh_token'],
+      cimdSupported: true,
+      hasRefreshToken: true,
+      refreshRoundTripOk: true,
     });
 
     assert.equal(items.find((item) => item.id === 'audience-resource')?.status, 'pass');
+    assert.equal(items.find((item) => item.id === 'prm-scopes')?.status, 'pass');
+    assert.equal(items.find((item) => item.id === 'invalid-token-challenge')?.status, 'pass');
+    assert.equal(items.find((item) => item.id === 'refresh-roundtrip')?.status, 'pass');
     assert.equal(items.every((item) => item.status === 'pass'), true);
+  });
+
+  it('fails when refresh_token is missing or invalid_token challenge is wrong', () => {
+    const items = buildOauthCompatibilityChecklist({
+      mcpUrl,
+      metadataResource: mcpUrl,
+      authIssuer: 'https://example.supabase.co/auth/v1',
+      codeChallengeMethods: ['S256'],
+      redirectStatus: 401,
+      tokenPayload: {
+        iss: 'https://example.supabase.co/auth/v1',
+        aud: mcpUrl,
+        truss_role: 'deployment',
+      },
+      prmScopesSupported: ['mcp:read'],
+      discoveryAuthenticate: 'Bearer realm="mcp"',
+      invalidTokenAuthenticate: 'Bearer resource_metadata="https://example/.well-known/oauth-protected-resource"',
+      grantTypesSupported: ['authorization_code'],
+      hasRefreshToken: false,
+      refreshRoundTripOk: false,
+      refreshErrorRfcCompliant: false,
+    });
+
+    assert.equal(items.find((item) => item.id === 'prm-scopes')?.status, 'fail');
+    assert.equal(items.find((item) => item.id === 'discovery-challenge')?.status, 'fail');
+    assert.equal(items.find((item) => item.id === 'invalid-token-challenge')?.status, 'fail');
+    assert.equal(items.find((item) => item.id === 'as-refresh-grant')?.status, 'fail');
+    assert.equal(items.find((item) => item.id === 'refresh-token')?.status, 'fail');
+    assert.equal(items.find((item) => item.id === 'refresh-roundtrip')?.status, 'fail');
   });
 
   it('fails on cross-host redirect and issuer mismatch', () => {
@@ -162,6 +204,14 @@ describe('buildOauthCompatibilityChecklist', () => {
     assert.equal(items.find((item) => item.id === 'audience-resource')?.status, 'fail');
     assert.equal(items.find((item) => item.id === 'truss-role')?.status, 'fail');
     assert.equal(items.find((item) => item.id === 'pkce-s256')?.status, 'warn');
+  });
+});
+
+describe('isRfcOauthErrorBody', () => {
+  it('accepts RFC error and rejects msg-only bodies', () => {
+    assert.equal(isRfcOauthErrorBody({ error: 'invalid_grant', error_description: 'x' }), true);
+    assert.equal(isRfcOauthErrorBody({ msg: 'invalid refresh token' }), false);
+    assert.equal(isRfcOauthErrorBody(null), false);
   });
 });
 

@@ -4,17 +4,23 @@ Dependent work **outside** this package so product truth stays consistent. Track
 
 ## Truss API service
 
-- [ ] Confirm OAuth dual-auth (protected-resource handlers) is on production `main`
-- [ ] Keep `POST /mcp` + `/.well-known/oauth-protected-resource` as the public contract
+- [x] Confirm OAuth dual-auth (protected-resource handlers) is on production `main`
+- [x] Keep `POST /mcp` + `/.well-known/oauth-protected-resource` as the public contract
+- [x] PRM `scopes_supported` = AS-supported scopes only (no `mcp:read`)
+- [x] RFC 6750 `invalid_token` vs missing-auth discovery challenges
 - [ ] Tighten Bearer-path metering if usage-plan bypass remains open
-- [ ] Keep Community denied for MCP (API key + OAuth)
+- [x] Keep Community/Access denied for MCP (API key + OAuth)
 
 ## Truss dashboard
 
 - [x] Agent MCP tab: show **remote OAuth URL** config first (`https://api.truss-security.com/mcp`)
 - [x] Demote stdio + `TRUSS_API_KEY` samples to “legacy / air-gap”
-- [x] `/oauth/consent` Growth+ gate (`planRank >= growth`)
-- [x] Community (ineligible) consent **auto-denies** and redirects client with OAuth error (no hang)
+- [x] `/oauth/consent` Deployment+ gate (`hasMcpAccess`)
+- [x] Consent shows redirect URI, scopes, connection id, unknown-host warning
+- [x] Active Remote Sessions enrichment + host-scoped revoke
+- [x] `token_refresh` included in custom access-token hook
+- [x] Community/Access consent **auto-denies** and redirects client with OAuth error (no hang)
+- [ ] CIMD / `client_id_metadata_document_supported` when AS enables it (Wave 5)
 
 ## Public docs site
 

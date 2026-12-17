@@ -7,6 +7,7 @@ type ProtectedResourceMetadata = {
   resource?: string;
   authorization_servers?: string[];
   bearer_methods_supported?: string[];
+  scopes_supported?: string[];
 };
 
 type AuthorizationServerMetadata = {
@@ -16,7 +17,10 @@ type AuthorizationServerMetadata = {
   jwks_uri?: string;
   registration_endpoint?: string;
   scopes_supported?: string[];
+  grant_types_supported?: string[];
   code_challenge_methods_supported?: string[];
+  /** CIMD / client_id metadata document support (Wave 5). */
+  client_id_metadata_document_supported?: boolean;
 };
 
 type ClientRegistrationResponse = {
@@ -226,6 +230,14 @@ export function buildOauthCompatibilityChecklist(args: {
   redirectStatus?: number | null;
   redirectLocation?: string | null;
   tokenPayload?: Record<string, unknown> | null;
+  prmScopesSupported?: string[];
+  discoveryAuthenticate?: string | null;
+  invalidTokenAuthenticate?: string | null;
+  grantTypesSupported?: string[];
+  cimdSupported?: boolean;
+  hasRefreshToken?: boolean;
+  refreshRoundTripOk?: boolean | null;
+  refreshErrorRfcCompliant?: boolean | null;
 }): ChecklistItem[] {
   const items: ChecklistItem[] = [];
   const canonicalMcp = canonicalizeResourceUrl(args.mcpUrl);
@@ -253,6 +265,146 @@ export function buildOauthCompatibilityChecklist(args: {
       status: 'pass',
       summary: 'Protected resource URI matches MCP URL',
       detail: metadataResource,
+    });
+  }
+
+  const prmScopes = args.prmScopesSupported ?? [];
+  if (prmScopes.includes('mcp:read')) {
+    items.push({
+      id: 'prm-scopes',
+      status: 'fail',
+      summary: 'Protected resource metadata advertises unsupported scope mcp:read',
+      detail: `scopes_supported=${JSON.stringify(prmScopes)}`,
+    });
+  } else if (prmScopes.includes('offline_access') && prmScopes.includes('openid')) {
+    items.push({
+      id: 'prm-scopes',
+      status: 'pass',
+      summary: 'Protected resource metadata advertises AS-supported scopes',
+      detail: `scopes_supported=${JSON.stringify(prmScopes)}`,
+    });
+  } else if (prmScopes.length === 0) {
+    items.push({
+      id: 'prm-scopes',
+      status: 'warn',
+      summary: 'Protected resource metadata omits scopes_supported',
+      detail: 'Hosts may request arbitrary scopes; prefer openid email offline_access.',
+    });
+  } else {
+    items.push({
+      id: 'prm-scopes',
+      status: 'warn',
+      summary: 'Protected resource scopes_supported missing offline_access or openid',
+      detail: `scopes_supported=${JSON.stringify(prmScopes)}`,
+    });
+  }
+
+  const discoveryAuth = args.discoveryAuthenticate ?? '';
+  if (discoveryAuth.includes('resource_metadata=') && discoveryAuth.includes('scope=')) {
+    items.push({
+      id: 'discovery-challenge',
+      status: 'pass',
+      summary: 'Unauthenticated MCP returns discovery WWW-Authenticate with scope',
+    });
+  } else if (discoveryAuth.includes('resource_metadata=')) {
+    items.push({
+      id: 'discovery-challenge',
+      status: 'warn',
+      summary: 'Unauthenticated MCP discovery challenge missing scope parameter',
+      detail: discoveryAuth || '(no WWW-Authenticate)',
+    });
+  } else {
+    items.push({
+      id: 'discovery-challenge',
+      status: 'fail',
+      summary: 'Unauthenticated MCP missing resource_metadata challenge',
+      detail: discoveryAuth || '(no WWW-Authenticate)',
+    });
+  }
+
+  const invalidAuth = args.invalidTokenAuthenticate ?? '';
+  if (invalidAuth.includes('error="invalid_token"') && invalidAuth.includes('resource_metadata=')) {
+    items.push({
+      id: 'invalid-token-challenge',
+      status: 'pass',
+      summary: 'Invalid Bearer returns RFC 6750 invalid_token challenge',
+    });
+  } else if (args.invalidTokenAuthenticate != null) {
+    items.push({
+      id: 'invalid-token-challenge',
+      status: 'fail',
+      summary: 'Invalid Bearer did not return error="invalid_token"',
+      detail: invalidAuth || '(no WWW-Authenticate)',
+    });
+  }
+
+  const grantTypes = args.grantTypesSupported ?? [];
+  if (grantTypes.includes('refresh_token')) {
+    items.push({
+      id: 'as-refresh-grant',
+      status: 'pass',
+      summary: 'Authorization server advertises refresh_token grant',
+    });
+  } else if (grantTypes.length > 0) {
+    items.push({
+      id: 'as-refresh-grant',
+      status: 'fail',
+      summary: 'Authorization server grant_types_supported omits refresh_token',
+      detail: `grant_types_supported=${JSON.stringify(grantTypes)}`,
+    });
+  } else {
+    items.push({
+      id: 'as-refresh-grant',
+      status: 'warn',
+      summary: 'Authorization server metadata omits grant_types_supported',
+    });
+  }
+
+  if (args.cimdSupported === true) {
+    items.push({
+      id: 'cimd',
+      status: 'pass',
+      summary: 'Authorization server advertises client_id_metadata_document_supported',
+    });
+  } else {
+    items.push({
+      id: 'cimd',
+      status: 'warn',
+      summary: 'CIMD not advertised (DCR remains the reconnect fallback)',
+      detail: 'Enable client_id_metadata_document_supported when the AS supports it (Wave 5).',
+    });
+  }
+
+  if (args.hasRefreshToken === false) {
+    items.push({
+      id: 'refresh-token',
+      status: 'fail',
+      summary: 'Token response missing refresh_token',
+      detail: 'Hosts cannot silently renew access; expect full re-consent / DCR sprawl.',
+    });
+  } else if (args.hasRefreshToken === true) {
+    items.push({
+      id: 'refresh-token',
+      status: 'pass',
+      summary: 'Token response includes refresh_token',
+    });
+  }
+
+  if (args.refreshRoundTripOk === true) {
+    items.push({
+      id: 'refresh-roundtrip',
+      status: 'pass',
+      summary: 'refresh_token grant returned a new access_token',
+    });
+  } else if (args.refreshRoundTripOk === false) {
+    items.push({
+      id: 'refresh-roundtrip',
+      status: 'fail',
+      summary: 'refresh_token grant failed',
+      detail:
+        args.refreshErrorRfcCompliant === false
+          ? 'Token error body was non-RFC (e.g. msg instead of error); hosts may fail to parse.'
+          : undefined,
     });
   }
 
@@ -763,6 +915,85 @@ async function exchangeToken(
   return token;
 }
 
+/** True when an OAuth error JSON uses RFC 6749 `error` (not Supabase-style `msg` only). */
+export function isRfcOauthErrorBody(body: unknown): boolean {
+  if (!body || typeof body !== 'object') return false;
+  const record = body as Record<string, unknown>;
+  return typeof record.error === 'string' && record.error.length > 0;
+}
+
+async function refreshAccessToken(
+  args: {
+    metadata: AuthorizationServerMetadata;
+    clientId: string;
+    refreshToken: string;
+    resource: string;
+  },
+  verbose: boolean
+): Promise<{ token: TokenResponse | null; rfcCompliantError: boolean | null; errorText?: string }> {
+  const body = new URLSearchParams();
+  body.set('grant_type', 'refresh_token');
+  body.set('client_id', args.clientId);
+  body.set('refresh_token', args.refreshToken);
+  body.set('resource', args.resource);
+
+  const response = await fetch(args.metadata.token_endpoint, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body,
+  });
+  const text = await readResponseText(response, verbose, 'Refresh token grant');
+  let parsed: unknown = null;
+  try {
+    parsed = text ? JSON.parse(text) : null;
+  } catch {
+    parsed = null;
+  }
+
+  if (!response.ok) {
+    const rfcCompliantError = parsed != null ? isRfcOauthErrorBody(parsed) : false;
+    logWarn(`Refresh token grant failed (${response.status})`);
+    return { token: null, rfcCompliantError, errorText: text };
+  }
+
+  const token = parsed as TokenResponse;
+  if (!token?.access_token) {
+    return { token: null, rfcCompliantError: null, errorText: 'missing access_token' };
+  }
+  logOk('Refresh token grant succeeded');
+  logVerbose(verbose, `access_token=${maskToken(token.access_token)}`);
+  if (token.refresh_token) logVerbose(verbose, `rotated refresh_token=${maskToken(token.refresh_token)}`);
+  return { token, rfcCompliantError: null };
+}
+
+async function probeInvalidTokenChallenge(
+  mcpUrl: string,
+  verbose: boolean
+): Promise<string | null> {
+  try {
+    const response = await fetch(mcpUrl, {
+      method: 'POST',
+      headers: {
+        authorization: 'Bearer not-a-valid-jwt',
+        accept: 'application/json, text/event-stream',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'tools/list',
+      }),
+    });
+    await readResponseText(response, verbose, 'Invalid Bearer probe');
+    return wwwAuthenticate(response);
+  } catch (error) {
+    logWarn(
+      `Invalid Bearer probe failed: ${error instanceof Error ? error.message : String(error)}`
+    );
+    return null;
+  }
+}
+
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   const part = token.split('.')[1];
   if (!part) return null;
@@ -947,18 +1178,43 @@ export async function validateMcp(mcpUrl: string, token: string, verbose: boolea
   return sample;
 }
 
-function saveTokenForDebug(path: string, token: string, mcpUrl: string): void {
-  writeFileSync(path, `${token}\n`, { mode: 0o600 });
-  logWarn(`Access token written to ${path} (mode 0600). Delete after debugging.`);
+function saveTokenForDebug(
+  path: string,
+  token: TokenResponse,
+  mcpUrl: string
+): void {
+  const payload = {
+    access_token: token.access_token,
+    refresh_token: token.refresh_token,
+    token_type: token.token_type ?? 'bearer',
+    expires_in: token.expires_in,
+    mcp_url: mcpUrl,
+    saved_at: new Date().toISOString(),
+  };
+  writeFileSync(path, `${JSON.stringify(payload, null, 2)}\n`, { mode: 0o600 });
+  logWarn(`Token JSON written to ${path} (mode 0600). Delete after debugging.`);
   logInfo('Replay initialize with:');
   console.log(
     `curl -sS -i -X POST '${mcpUrl}' \\\n` +
-      `  -H "Authorization: Bearer $(cat '${path}')" \\\n` +
+      `  -H "Authorization: Bearer $(node -e \"console.log(JSON.parse(require('fs').readFileSync('${path}','utf8')).access_token)\")" \\\n` +
       `  -H "Content-Type: application/json" \\\n` +
       `  -H "Accept: application/json, text/event-stream" \\\n` +
       `  -H "mcp-protocol-version: 2025-03-26" \\\n` +
       `  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}'`
   );
+}
+
+function readAccessTokenFromFile(path: string): string {
+  const raw = readFileSync(path, 'utf8').trim();
+  if (!raw) throw new Error(`Token file is empty: ${path}`);
+  if (raw.startsWith('{')) {
+    const parsed = JSON.parse(raw) as { access_token?: string };
+    if (!parsed.access_token?.trim()) {
+      throw new Error(`Token JSON at ${path} is missing access_token.`);
+    }
+    return parsed.access_token.trim();
+  }
+  return raw;
 }
 
 export async function runValidateRemote(options: ValidationOptions): Promise<number> {
@@ -969,10 +1225,7 @@ export async function runValidateRemote(options: ValidationOptions): Promise<num
   if (options.strictOauth) logInfo('Strict OAuth mode: non-zero exit if OAuth checklist has WARN/FAIL.');
 
   if (options.tokenFilePath) {
-    const token = readFileSync(options.tokenFilePath, 'utf8').trim();
-    if (!token) {
-      throw new Error(`Token file is empty: ${options.tokenFilePath}`);
-    }
+    const token = readAccessTokenFromFile(options.tokenFilePath);
     logInfo(`Skipping browser OAuth; using access token from ${options.tokenFilePath}`);
     await validateMcp(mcpUrl, token, options.verbose);
     logOk('Remote MCP token-file validation complete (MCP accessible + Truss data returned)');
@@ -981,7 +1234,11 @@ export async function runValidateRemote(options: ValidationOptions): Promise<num
 
   const redirectUri = `http://127.0.0.1:${options.redirectPort}/callback`;
   const redirectProbe = await probeMcpRedirect(mcpUrl, options.verbose);
-  const { metadata: resourceMetadata } = await discoverProtectedResource(mcpUrl, options.verbose);
+  const {
+    metadata: resourceMetadata,
+    authenticate: discoveryAuthenticate,
+  } = await discoverProtectedResource(mcpUrl, options.verbose);
+  const invalidTokenAuthenticate = await probeInvalidTokenChallenge(mcpUrl, options.verbose);
   const resource = canonicalizeResourceUrl(resourceMetadata.resource ?? mcpUrl);
   logVerbose(options.verbose, `Using OAuth resource parameter: ${resource}`);
 
@@ -1013,7 +1270,7 @@ export async function runValidateRemote(options: ValidationOptions): Promise<num
   const { code } = await callbackPromise;
   logOk('Authorization code received');
 
-  const token = await exchangeToken(
+  let token = await exchangeToken(
     {
       metadata: authMetadata,
       clientId: client.client_id,
@@ -1024,6 +1281,33 @@ export async function runValidateRemote(options: ValidationOptions): Promise<num
     },
     options.verbose
   );
+
+  let refreshRoundTripOk: boolean | null = null;
+  let refreshErrorRfcCompliant: boolean | null = null;
+  if (token.refresh_token) {
+    const refreshed = await refreshAccessToken(
+      {
+        metadata: authMetadata,
+        clientId: client.client_id,
+        refreshToken: token.refresh_token,
+        resource,
+      },
+      options.verbose
+    );
+    refreshRoundTripOk = Boolean(refreshed.token?.access_token);
+    refreshErrorRfcCompliant = refreshed.rfcCompliantError;
+    if (refreshed.token?.access_token) {
+      token = {
+        ...token,
+        access_token: refreshed.token.access_token,
+        refresh_token: refreshed.token.refresh_token ?? token.refresh_token,
+        expires_in: refreshed.token.expires_in ?? token.expires_in,
+        token_type: refreshed.token.token_type ?? token.token_type,
+      };
+    }
+  } else {
+    refreshRoundTripOk = false;
+  }
 
   const payload = decodeJwtPayload(token.access_token);
   if (payload) {
@@ -1046,11 +1330,19 @@ export async function runValidateRemote(options: ValidationOptions): Promise<num
     redirectStatus: redirectProbe.status,
     redirectLocation: redirectProbe.location,
     tokenPayload: payload,
+    prmScopesSupported: resourceMetadata.scopes_supported,
+    discoveryAuthenticate,
+    invalidTokenAuthenticate,
+    grantTypesSupported: authMetadata.grant_types_supported,
+    cimdSupported: authMetadata.client_id_metadata_document_supported === true,
+    hasRefreshToken: Boolean(token.refresh_token),
+    refreshRoundTripOk,
+    refreshErrorRfcCompliant,
   });
   printOauthChecklist(checklist);
 
   if (options.saveTokenPath) {
-    saveTokenForDebug(options.saveTokenPath, token.access_token, mcpUrl);
+    saveTokenForDebug(options.saveTokenPath, token, mcpUrl);
   }
 
   await validateMcp(mcpUrl, token.access_token, options.verbose);

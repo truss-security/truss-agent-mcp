@@ -16,6 +16,15 @@ function readBearerToken(tokenFilePath: string): string {
   if (!raw) {
     throw new Error(`OAuth token file is empty: ${tokenFilePath}`);
   }
+  // doctor --save-token writes JSON with access_token (+ optional refresh_token).
+  if (raw.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw) as { access_token?: string };
+      if (parsed.access_token?.trim()) return parsed.access_token.trim();
+    } catch {
+      // Fall through to plain-token handling.
+    }
+  }
   // Allow files that store only the token, or "Bearer <token>".
   return raw.replace(/^Bearer\s+/i, '').trim();
 }
