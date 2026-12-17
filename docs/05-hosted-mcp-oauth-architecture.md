@@ -105,16 +105,28 @@ sequenceDiagram
 
 **OAuth `resource` (RFC 8707):** use `https://api.truss-security.com/mcp` (or the matching test URL).
 
+### Compliance baseline (resource server + refresh)
+
+| Check | Expected |
+|-------|----------|
+| PRM `scopes_supported` | Supabase-supported only (`openid`, `email`, `offline_access`) — never `mcp:read` |
+| Missing Bearer | `401` + `WWW-Authenticate` with `resource_metadata` and `scope` |
+| Invalid/expired Bearer | `401` + `error="invalid_token"` (RFC 6750) so hosts **refresh**, not rediscover |
+| AS grants | `grant_types_supported` includes `refresh_token` |
+| Doctor | `truss-mcp doctor --remote --strict-oauth` runs a **refresh_token round-trip** after code exchange; `--save-token` persists access + rotated refresh as JSON |
+
+Hosts that discard DCR `client_id` / `client_secret` force a new consent and proliferate Active Remote Sessions. Prefer stable client identity (CIMD / pre-registration when the AS advertises `client_id_metadata_document_supported`).
+
 ### Tier gate
 
 | Tier | Hosted MCP |
 |------|------------|
 | **Community** | Denied at OAuth consent |
-| **Growth** | Allowed |
-| **Scale** | Allowed |
+| **Access** | Denied at OAuth consent |
+| **Deployment+** | Allowed |
 | **Enterprise** | Allowed |
 
-Consent UI: Truss dashboard `/oauth/consent` (`planRank >= growth`).
+Consent UI: Truss dashboard `/oauth/consent` (Deployment+ via `hasMcpAccess`).
 
 ### Dual auth on `/mcp`
 
